@@ -85,6 +85,7 @@
   .btn:active{transform:scale(.99)}.btn:disabled{opacity:.55}
   .btn.sec{background:rgba(255,253,247,.85);color:var(--verde);box-shadow:0 0 0 1.5px var(--oroO),0 0 0 3px var(--oroC),0 5px 14px rgba(20,30,25,.24)}
   .link{background:none;border:none;color:#fff;font-size:13px;cursor:pointer;text-decoration:underline;padding:8px;width:100%;margin-top:6px;text-shadow:0 1px 4px rgba(0,0,0,.4)}
+  .link.oscuro{color:var(--verde2);font-weight:800;font-size:14px;text-shadow:0 1px 2px rgba(255,255,255,.6)}
   .fila{display:flex;gap:10px}.fila>*{flex:1}
   .msg{border-radius:10px;padding:10px 12px;font-size:13px;margin-top:12px;display:none;line-height:1.4}
   .msg.err{background:#fbeaea;color:var(--error);border:1px solid #eecaca;display:block}
@@ -557,7 +558,7 @@
           <input type="checkbox" id="reg-acepto" style="margin-top:2px">
           <span>Para <b>crear una cuenta</b>: soy mayor de 18 años y acepto la <a href="#" onclick="abrirLegal(false);return false" style="color:var(--verde);font-weight:700">Política de Privacidad y las Condiciones</a>.</span>
         </label>
-        <button class="link" style="margin-top:6px" onclick="recuperarPass()">¿Olvidaste tu contraseña?</button>
+        <button class="link oscuro" style="margin-top:6px" onclick="recuperarPass()">¿Olvidaste tu contraseña?</button>
         <div id="reset-box" class="hide" style="margin-top:10px;border-top:1px solid var(--linea);padding-top:10px">
           <label>Nueva contraseña</label>
           <div class="pass-wrap">
