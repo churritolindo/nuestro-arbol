@@ -85,6 +85,13 @@
   .btn:active{transform:scale(.99)}.btn:disabled{opacity:.55}
   .btn.sec{background:rgba(255,253,247,.85);color:var(--verde);box-shadow:0 0 0 1.5px var(--oroO),0 0 0 3px var(--oroC),0 5px 14px rgba(20,30,25,.24)}
   .link{background:none;border:none;color:#fff;font-size:13px;cursor:pointer;text-decoration:underline;padding:8px;width:100%;margin-top:6px;text-shadow:0 1px 4px rgba(0,0,0,.4)}
+  .link.borrar{color:#9d1f1f;font-weight:800;text-shadow:0 1px 2px rgba(255,255,255,.65)}
+  #e-extras{margin:6px 0;border:1px solid rgba(120,95,45,.3);border-radius:10px;padding:0 10px;background:rgba(255,253,247,.35)}
+  #e-extras[open]{padding-bottom:8px}
+  #e-extras>summary{cursor:pointer;font-weight:700;color:var(--tinta,#4a3b1e);padding:10px 2px;list-style:none;font-size:14px}
+  #e-extras>summary::-webkit-details-marker{display:none}
+  #e-extras>summary::before{content:"▸ ";font-size:12px}
+  #e-extras[open]>summary::before{content:"▾ "}
   .link.oscuro{color:var(--verde2);font-weight:800;font-size:14px;text-shadow:0 1px 2px rgba(255,255,255,.6)}
   .fila{display:flex;gap:10px}.fila>*{flex:1}
   .msg{border-radius:10px;padding:10px 12px;font-size:13px;margin-top:12px;display:none;line-height:1.4}
@@ -829,42 +836,22 @@
       <button class="btn sec" style="margin-top:4px" onclick="cancelarEditar()">‹ Volver</button>
       <div class="vidrio" style="margin-top:12px">
         <h2>Editar familiar</h2>
-        <label>Nombre</label>
-        <input id="e-nombre">
-        <label>Apellidos (opcional)</label>
-        <input id="e-apellidos" placeholder="Rodríguez Barbero">
+        <label>Nombre y apellidos</label>
+        <input id="e-nombre" placeholder="Ej. José Rodríguez Barbero">
         <label>🌍 Nacionalidad (opcional)</label>
         <select id="e-nac-pais"></select>
         <div id="e-mote-wrap" style="display:none">
           <label>Mote / apodo (opcional)</label>
           <input id="e-apodo" placeholder="Ej. El guapo, el gordi…">
         </div>
-        <div class="fila">
-          <div><label>Hijo/a de… (padre)</label><select id="e-padre"></select></div>
-          <div><label>…y de (madre)</label><select id="e-madre"></select></div>
-        </div>
+        <label>👪 Hijo/a de… <span style="font-weight:400;font-size:12px">(su padre o su madre; si están emparejados, el otro se pone solo)</span></label>
+        <select id="e-progenitor"></select>
         <label id="e-adopt-wrap" class="chk-row"><input type="checkbox" id="e-adoptado"><span>🤍 Hijo/a adoptado/a</span></label>
         <div class="fila">
           <div><label>Pareja de… (opcional)</label><select id="e-pareja"></select></div>
           <div><label>¿Qué relación?</label><select id="e-tipopareja" onchange="editTipoCambia()"><option value="casados">Casados ❤️</option><option value="pareja">Pareja 💗</option><option value="novios">Novios ❤️💗</option><option value="ex">Expareja 💔</option></select></div>
         </div>
         <div id="e-amidesde-wrap"><label>🤝 Amigo desde (año) — opcional</label><input type="number" id="e-amigodesde" min="1900" max="2100" placeholder="Ej. 2005"></div>
-        <div id="e-parent-wrap">
-          <label id="e-parent-label">👪 ¿Qué parentesco tiene? (opcional — puedes escribirlo a mano)</label>
-          <input id="e-parentesco" list="dl-parentesco" autocomplete="off" placeholder="Ej. bisabuelo · padre de mi padre · tatarabuelo de mis sobrinos…">
-          <datalist id="dl-parentesco">
-            <option value="Padre"></option><option value="Madre"></option>
-            <option value="Hijo/a"></option><option value="Hermano/a"></option>
-            <option value="Abuelo/a"></option><option value="Bisabuelo/a"></option>
-            <option value="Tatarabuelo/a"></option><option value="Nieto/a"></option>
-            <option value="Bisnieto/a"></option><option value="Tío/a"></option>
-            <option value="Tío/a abuelo/a"></option><option value="Primo/a"></option>
-            <option value="Primo/a segundo/a"></option><option value="Sobrino/a"></option>
-            <option value="Sobrino/a nieto/a"></option><option value="Pareja"></option>
-            <option value="Cuñado/a"></option><option value="Suegro/a"></option>
-            <option value="Yerno / Nuera"></option>
-          </datalist>
-        </div>
         <label id="e-oculto-wrap" class="chk-row" style="display:none">
           <input type="checkbox" id="e-oculto">
           <span>Ocultar del árbol principal (ex que no es de la familia). Seguirá visible en la rama de sus hijos.</span>
@@ -885,29 +872,32 @@
           <div><label>Nacimiento</label><input type="date" id="e-nac"></div>
           <div><label>Fallecimiento</label><input type="date" id="e-fall"></div>
         </div>
-        <div id="e-adorno-wrap" style="display:none">
-          <label class="chk-row"><input type="checkbox" id="e-aureola"> 😇 Ponerle aureola</label>
-          <label class="chk-row"><input type="checkbox" id="e-alas"> 👼 Ponerle alas de ángel</label>
-          <div style="font-size:11.5px;color:var(--suave,#6b5b3a);margin:-2px 0 4px">Opcional, para quien ya no está. Puedes elegir una, otra o las dos.</div>
-        </div>
-        <label>💍 Aniversario de boda (opcional)</label>
-        <input type="date" id="e-boda">
-        <label>🕊️ Religión / cultura (opcional)</label>
-        <select id="e-religion" onchange="toggleAdorno()">
-          <option value="">— Sin especificar —</option>
-          <option value="cristiana">✝️ Cristiana</option>
-          <option value="judia">✡️ Judía</option>
-          <option value="musulmana">☪️ Musulmana</option>
-          <option value="budista">☸️ Budista</option>
-          <option value="hindu">🕉️ Hindú</option>
-          <option value="otra">🕊️ Otra</option>
-          <option value="ninguna">· Sin religión</option>
-        </select>
+        <details id="e-extras">
+          <summary>➕ Extras (opcional)</summary>
+          <label>🕊️ Religión / cultura (opcional)</label>
+          <select id="e-religion" onchange="toggleAdorno()">
+            <option value="">— Sin especificar —</option>
+            <option value="cristiana">✝️ Cristiana</option>
+            <option value="judia">✡️ Judía</option>
+            <option value="musulmana">☪️ Musulmana</option>
+            <option value="budista">☸️ Budista</option>
+            <option value="hindu">🕉️ Hindú</option>
+            <option value="otra">🕊️ Otra</option>
+            <option value="ninguna">· Sin religión</option>
+          </select>
+          <div id="e-adorno-wrap" style="display:none">
+            <label class="chk-row"><input type="checkbox" id="e-aureola"> 😇 Ponerle aureola</label>
+            <label class="chk-row"><input type="checkbox" id="e-alas"> 👼 Ponerle alas de ángel</label>
+            <div style="font-size:11.5px;color:var(--suave,#6b5b3a);margin:-2px 0 4px">Opcional, para quien ya no está. Puedes elegir una, otra o las dos.</div>
+          </div>
+          <label>💍 Aniversario de boda (opcional)</label>
+          <input type="date" id="e-boda">
+        </details>
         <button class="btn" onclick="guardarEdicion()">Guardar cambios</button>
         <div id="edit-msg" class="msg"></div>
-        <button class="btn sec" style="margin-top:8px" onclick="setCabeza()">🏠 Cabeza del árbol principal</button>
+        <button class="btn sec solo-dueno" style="margin-top:8px" onclick="setCabeza()">🏠 Cabeza del árbol principal</button>
       </div>
-      <button class="link" style="color:#ffd7c2" onclick="borrarMiembro()">🗑️ Borrar este familiar</button>
+      <button class="link borrar" onclick="borrarMiembro()">🗑️ Borrar este familiar</button>
     </div>
 
     <!-- SU HISTORIA (biografía + lugar + nicho) -->
@@ -957,7 +947,7 @@
         <input id="priv-code2" type="password" inputmode="numeric" placeholder="Repite el código" style="text-align:center;letter-spacing:4px;font-size:20px;max-width:220px;margin:6px auto" autocomplete="off">
         <button class="btn" id="priv-lock-btn" onclick="entrarZona()">Entrar</button>
         <div id="priv-lock-msg" class="msg"></div>
-        <button class="link" id="priv-olvide" onclick="olvideCodigo()" style="margin-top:6px;display:none">¿Olvidaste el código?</button>
+        <button class="link oscuro" id="priv-olvide" onclick="olvideCodigo()" style="margin-top:6px;display:none">¿Olvidaste el código?</button>
       </div>
 
       <!-- CONTENIDO (desbloqueado) -->
@@ -1017,7 +1007,7 @@
         <div id="priv-lista" class="galeria"></div>
         <div id="priv-vacio" class="vacio hide" style="color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.4)">Aún no has dejado nada aquí.</div>
 
-        <button class="link" style="color:#ffd7c2;margin-top:14px" onclick="cambiarCodigo()">🔑 Cambiar el código</button>
+        <button class="link oscuro" style="margin-top:14px" onclick="cambiarCodigo()">🔑 Cambiar el código</button>
       </div>
     </div>
 
@@ -2900,13 +2890,13 @@ function abrirEditar(){
   if(!miembroActual) return; const m=miembroActual;
   _llenarPaises();
   document.getElementById("e-nac-pais").value = m.nacionalidad || "";
-  document.getElementById("e-nombre").value=m.nombre||"";
+  document.getElementById("e-nombre").value=((m.nombre||"")+(m.apellidos?(" "+m.apellidos):"")).trim();
   document.getElementById("e-apodo").value=m.apodo||"";
   document.getElementById("e-nac").value=m.nacimiento||"";
   document.getElementById("e-fall").value=m.fallecimiento||"";
   document.getElementById("e-boda").value=m.fecha_boda||"";
   document.getElementById("e-religion").value=m.religion||"";
-  document.getElementById("e-apellidos").value=m.apellidos||"";
+  { const ex=document.getElementById("e-extras"); if(ex) ex.open=!!(m.religion||m.fecha_boda); }
   document.getElementById("e-tipopareja").value=m.tipo_pareja||(m.expareja?"ex":"pareja");
   document.getElementById("e-oculto").checked=!!m.oculto;
   document.getElementById("e-aureola").checked=!!m.aureola;
@@ -2920,36 +2910,13 @@ function abrirEditar(){
   document.getElementById("e-rol-wrap").style.display = esAmi ? "block":"none";
   document.getElementById("e-rol").value = m.rol||"amigo";
   editTipoCambia();
-  pintaSelect("e-padre",m.padre_id,m.id);
-  pintaSelect("e-madre",m.madre_id,m.id);
+  pintaSelect("e-progenitor",m.padre_id||m.madre_id,m.id);
   pintaSelect("e-pareja",m.pareja_id,m.id);
   { const eA=document.getElementById("e-adoptado"); if(eA) eA.checked=!!m.adoptado;
     const aW=document.getElementById("e-adopt-wrap"); if(aW) aW.style.display=(m.clase==='amigo'||m.clase==='mascota')?"none":"flex"; }
   document.getElementById("e-amigodesde").value = m.amigo_desde||"";
   // "Amigo desde" solo para amigos
   const amiW=document.getElementById("e-amidesde-wrap"); if(amiW) amiW.style.display = esAmi ? "block":"none";
-  // Parentesco solo para personas de la familia (no amigos ni mascotas)
-  const esPersona = !(m.clase==='amigo'||m.clase==='mascota');
-  const parW=document.getElementById("e-parent-wrap");
-  const eP=document.getElementById("e-parentesco"); if(eP) eP.value = m.parentesco||"";
-  // Etiqueta de parentesco RELATIVA a mí (el dueño del árbol = "¿quién soy?")
-  const _M=window._miembros||{}; const _yo = miMiembroId && _M[miMiembroId];
-  const lab=document.getElementById("e-parent-label");
-  if(parW){
-    if(esPersona && _yo && m.id===miMiembroId){
-      parW.style.display="none"; // tu propia ficha: parentesco contigo mismo no aplica
-    } else if(esPersona){
-      parW.style.display="block";
-      if(lab){
-        if(_yo){
-          const quien=escapar((_yo.nombre||"").trim())+(_yo.apellidos?(" "+escapar(String(_yo.apellidos).split(" ")[0])):"");
-          lab.innerHTML='👪 ¿Qué parentesco tiene con <b>'+quien+'</b>? <span style="font-weight:400">(ej: su hermano, su abuela, su primo…)</span>';
-        } else {
-          lab.innerHTML='👪 ¿Qué parentesco tiene <b>contigo</b>? <span style="font-weight:400">(ej: tu hermano, tu abuela, tu primo…)</span>';
-        }
-      }
-    } else { parW.style.display="none"; }
-  }
   limpiar("edit-msg"); ver("v-editar"); window.scrollTo(0,0);
 }
 function editTipoCambia(){
@@ -3023,8 +2990,17 @@ async function borrarAnecdota(id){
 }
 async function guardarEdicion(){
   limpiar("edit-msg");
-  const nombre=document.getElementById("e-nombre").value.trim();
-  if(!nombre){ msg("edit-msg","El nombre no puede estar vacío."); return; }
+  const _full=document.getElementById("e-nombre").value.trim().replace(/\s+/g,' ');
+  if(!_full){ msg("edit-msg","El nombre no puede estar vacío."); return; }
+  const _toks=_full.split(' ');
+  const nombre=_toks[0];
+  const apellidos=_toks.length>1 ? _toks.slice(1).join(' ') : null;
+  // Un solo "Hijo/a de…": el otro progenitor se deduce de su pareja
+  const _prog=document.getElementById("e-progenitor").value||null;
+  const _MM=window._miembros||{};
+  let _progPadre=null,_progMadre=null;
+  if(_prog){ _progPadre=_prog; const _pp=_MM[_prog];
+    if(_pp && _pp.pareja_id && _MM[_pp.pareja_id] && (!_MM[_pp.pareja_id].clase||_MM[_pp.pareja_id].clase==='persona')) _progMadre=_pp.pareja_id; }
   const pareja=document.getElementById("e-pareja").value||null;
   const tipoP=document.getElementById("e-tipopareja").value;
   // El "tipo" (persona/mascota/amigo) ya no se edita: lo decide el árbol. Conservamos el de la ficha.
@@ -3039,12 +3015,11 @@ async function guardarEdicion(){
     fallecimiento:document.getElementById("e-fall").value.trim()||null,
     fecha_boda:document.getElementById("e-boda").value.trim()||null,
     religion:document.getElementById("e-religion").value||null,
-    apellidos:document.getElementById("e-apellidos").value.trim()||null,
-    padre_id:document.getElementById("e-padre").value||null,
-    madre_id:document.getElementById("e-madre").value||null,
+    apellidos:apellidos,
+    padre_id:_progPadre,
+    madre_id:_progMadre,
     pareja_id:pareja, expareja:tipoP==="ex", tipo_pareja:tipoP, hermano_id:hermano,
     amigo_desde:(parseInt(document.getElementById("e-amigodesde").value)||null),
-    parentesco:(document.getElementById("e-parentesco") ? (document.getElementById("e-parentesco").value||null) : null),
     nacionalidad:(document.getElementById("e-nac-pais") ? (document.getElementById("e-nac-pais").value||null) : null),
     adoptado:(document.getElementById("e-adoptado") ? document.getElementById("e-adoptado").checked : false),
     aureola:(document.getElementById("e-religion").value==='cristiana' && document.getElementById("e-aureola").checked),
