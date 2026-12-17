@@ -835,17 +835,15 @@
     <div id="v-editar" class="hide">
       <button class="btn sec" style="margin-top:4px" onclick="cancelarEditar()">‹ Volver</button>
       <div class="vidrio" style="margin-top:12px">
-        <h2>Editar familiar</h2>
+        <h2 id="edit-titulo">Editar familiar</h2>
         <label>Nombre y apellidos</label>
         <input id="e-nombre" placeholder="Ej. José Rodríguez Barbero">
         <label>🌍 Nacionalidad (opcional)</label>
         <select id="e-nac-pais"></select>
-        <div id="e-mote-wrap" style="display:none">
-          <label>Mote / apodo (opcional)</label>
-          <input id="e-apodo" placeholder="Ej. El guapo, el gordi…">
+        <div id="e-prog-wrap">
+          <label>👪 Hijo/a de… <span style="font-weight:400;font-size:12px">(su padre o su madre; si están emparejados, el otro se pone solo)</span></label>
+          <select id="e-progenitor"></select>
         </div>
-        <label>👪 Hijo/a de… <span style="font-weight:400;font-size:12px">(su padre o su madre; si están emparejados, el otro se pone solo)</span></label>
-        <select id="e-progenitor"></select>
         <label id="e-adopt-wrap" class="chk-row"><input type="checkbox" id="e-adoptado"><span>🤍 Hijo/a adoptado/a</span></label>
         <div class="fila">
           <div><label>Pareja de… (opcional)</label><select id="e-pareja"></select></div>
@@ -874,6 +872,19 @@
         </div>
         <details id="e-extras">
           <summary>➕ Extras (opcional)</summary>
+          <div id="e-mote-wrap" style="display:none">
+            <label>Mote / apodo (opcional)</label>
+            <input id="e-apodo" placeholder="Ej. El guapo, el gordi…">
+          </div>
+          <div id="e-hijos-wrap" style="display:none">
+            <label>👶 ¿Quieres añadir a tu hijo o hijos? <span style="font-weight:400;font-size:12px">(opcional)</span></label>
+            <input id="e-hijo-nombre" placeholder="Nombre del hijo/a">
+            <label style="font-weight:400;font-size:12px;margin-top:4px">Año que nació (opcional)</label>
+            <input type="date" id="e-hijo-nac">
+            <button type="button" class="btn sec" style="margin-top:8px" onclick="anadirHijoAmigo()">➕ Añadir hijo/a</button>
+            <div id="e-hijo-msg" class="msg"></div>
+            <div id="e-hijos-lista" style="font-size:12.5px;color:#6b5a30;margin-top:4px"></div>
+          </div>
           <label>🕊️ Religión / cultura (opcional)</label>
           <select id="e-religion" onchange="toggleAdorno()">
             <option value="">— Sin especificar —</option>
@@ -897,7 +908,7 @@
         <div id="edit-msg" class="msg"></div>
         <button class="btn sec solo-dueno" style="margin-top:8px" onclick="setCabeza()">🏠 Cabeza del árbol principal</button>
       </div>
-      <button class="link borrar" onclick="borrarMiembro()">🗑️ Borrar este familiar</button>
+      <button class="link borrar" id="edit-borrar" onclick="borrarMiembro()">🗑️ Borrar este familiar</button>
     </div>
 
     <!-- SU HISTORIA (biografía + lugar + nicho) -->
@@ -2896,7 +2907,7 @@ function abrirEditar(){
   document.getElementById("e-fall").value=m.fallecimiento||"";
   document.getElementById("e-boda").value=m.fecha_boda||"";
   document.getElementById("e-religion").value=m.religion||"";
-  { const ex=document.getElementById("e-extras"); if(ex) ex.open=!!(m.religion||m.fecha_boda); }
+  { const ex=document.getElementById("e-extras"); if(ex) ex.open=!!(m.religion||m.fecha_boda||(m.clase==='amigo'&&m.apodo)); }
   document.getElementById("e-tipopareja").value=m.tipo_pareja||(m.expareja?"ex":"pareja");
   document.getElementById("e-oculto").checked=!!m.oculto;
   document.getElementById("e-aureola").checked=!!m.aureola;
@@ -2911,6 +2922,13 @@ function abrirEditar(){
   document.getElementById("e-rol").value = m.rol||"amigo";
   editTipoCambia();
   pintaSelect("e-progenitor",m.padre_id||m.madre_id,m.id);
+  { const et=document.getElementById("edit-titulo"); if(et) et.textContent = m.clase==='mascota'?"Editar mascota":(m.clase==='amigo'?"Editar amigo/a":"Editar familiar");
+    const eb=document.getElementById("edit-borrar"); if(eb) eb.textContent = m.clase==='mascota'?"🗑️ Borrar esta mascota":(m.clase==='amigo'?"🗑️ Borrar este amigo/a":"🗑️ Borrar este familiar");
+    const pw=document.getElementById("e-prog-wrap"); if(pw) pw.style.display=(m.clase==='amigo'||m.clase==='mascota')?"none":"block";
+    const hw=document.getElementById("e-hijos-wrap"); if(hw) hw.style.display=(m.clase==='amigo')?"block":"none";
+    const hn=document.getElementById("e-hijo-nombre"); if(hn) hn.value="";
+    const hnac=document.getElementById("e-hijo-nac"); if(hnac) hnac.value="";
+    limpiar("e-hijo-msg"); _pintarHijosAmigo(); }
   pintaSelect("e-pareja",m.pareja_id,m.id);
   { const eA=document.getElementById("e-adoptado"); if(eA) eA.checked=!!m.adoptado;
     const aW=document.getElementById("e-adopt-wrap"); if(aW) aW.style.display=(m.clase==='amigo'||m.clase==='mascota')?"none":"flex"; }
@@ -3016,8 +3034,8 @@ async function guardarEdicion(){
     fecha_boda:document.getElementById("e-boda").value.trim()||null,
     religion:document.getElementById("e-religion").value||null,
     apellidos:apellidos,
-    padre_id:_progPadre,
-    madre_id:_progMadre,
+    padre_id:((clase==='amigo'||clase==='mascota') ? (miembroActual.padre_id||null) : _progPadre),
+    madre_id:((clase==='amigo'||clase==='mascota') ? (miembroActual.madre_id||null) : _progMadre),
     pareja_id:pareja, expareja:tipoP==="ex", tipo_pareja:tipoP, hermano_id:hermano,
     amigo_desde:(parseInt(document.getElementById("e-amigodesde").value)||null),
     nacionalidad:(document.getElementById("e-nac-pais") ? (document.getElementById("e-nac-pais").value||null) : null),
@@ -3035,6 +3053,30 @@ async function guardarEdicion(){
   if(pareja) await sb.from("miembros").update({pareja_id:miembroActual.id,expareja:tipoP==="ex",tipo_pareja:tipoP}).eq("id",pareja);
   if(hermano) await sb.from("miembros").update({hermano_id:miembroActual.id}).eq("id",hermano);
   const id=miembroActual.id; await cargarMiembros(); abrirFicha(id);
+}
+// Añadir un hijo/a a un AMIGO desde su propia ficha (opcional). Queda colgado de este amigo.
+function _pintarHijosAmigo(){
+  const cont=document.getElementById("e-hijos-lista"); if(!cont) return;
+  if(!miembroActual || miembroActual.clase!=='amigo'){ cont.innerHTML=""; return; }
+  const hijos=(window._arr||[]).filter(m=>m.clase==='amigo' && (m.padre_id===miembroActual.id||m.madre_id===miembroActual.id));
+  cont.innerHTML = hijos.length ? ('👶 Hijos/as: '+hijos.map(h=>escapar(h.nombre||'')).join(', ')) : '';
+}
+async function anadirHijoAmigo(){
+  if(!miembroActual || !arbolActual) return; limpiar("e-hijo-msg");
+  const nombre=(document.getElementById("e-hijo-nombre").value||"").trim();
+  if(!nombre){ msg("e-hijo-msg","Escribe el nombre del hijo/a."); return; }
+  const nac=document.getElementById("e-hijo-nac").value||null;
+  const padre=miembroActual, M=window._miembros||{};
+  const ins={arbol_id:arbolActual.id, nombre, clase:'amigo', rol:'familiar',
+    grupo:padre.grupo||'Familia', nacimiento:nac, padre_id:padre.id};
+  if(padre.pareja_id && M[padre.pareja_id] && M[padre.pareja_id].clase==='amigo') ins.madre_id=padre.pareja_id;
+  const { data:nuevo, error }=await sb.from("miembros").insert(ins).select().single();
+  if(error||!nuevo){ msg("e-hijo-msg","No se pudo añadir: "+((error&&error.message)||"")); return; }
+  document.getElementById("e-hijo-nombre").value=""; document.getElementById("e-hijo-nac").value="";
+  msg("e-hijo-msg","Hijo/a añadido ✔ (puedes abrir su ficha luego para completar)","ok");
+  await cargarMiembros();
+  miembroActual = (window._miembros||{})[padre.id] || miembroActual;
+  _pintarHijosAmigo();
 }
 async function guardarFicha(){
   if(!miembroActual) return;
