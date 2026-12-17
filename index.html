@@ -1100,7 +1100,7 @@
     <!-- ÁRBOL GENEALÓGICO (esquema, papiro a pantalla completa) -->
     <div id="v-esquema" class="esq">
       <button class="esq-back" onclick="cerrarEsquema()">‹ Volver</button>
-      <button class="esq-add" onclick="toggleRamaForm()">➕ Añadir familiar</button>
+      <button class="esq-add" id="esq-add-btn" onclick="toggleRamaForm()">➕ Añadir familiar</button>
       <div class="esq-zoombar">
         <button onclick="esqZoom(-0.2)" aria-label="Alejar">➖</button>
         <button class="fit" onclick="esqFit()" aria-label="Ver todo">⤢</button>
@@ -3548,6 +3548,7 @@ function abrirEsquema(rootId, clase, grupo){
   const cEl=document.getElementById("esq-cartel"); if(cEl){ cEl.src='diseno/carteles/'+cartel+'.png'; cEl.style.display='block'; }
   const tEl=document.getElementById("esq-titulo"); tEl.textContent=titulo; tEl.style.display=titulo?'block':'none';
   tEl.classList.remove("esq-oro","oro-txt");
+  const addBtn=document.getElementById("esq-add-btn"); if(addBtn) addBtn.textContent='➕ '+(esqClase==='mascota'?'Añadir mascota':(esAmigo?'Añadir amigo/a':'Añadir familiar'));
   const ramaEl=document.querySelector("#v-esquema .rama"); if(ramaEl){ ramaEl.style.display='none'; ramaEl.classList.remove("rama-oro","oro-txt"); }
   if(esqClase==='mascota'||esqClase==='amigo'){
     // pestañas de grupo para no mezclar (amigos de Luis / de la familia…)
