@@ -436,6 +436,12 @@
   .rama-form label{display:block;font-size:13px;font-weight:700;color:var(--tinta);margin:8px 0 3px}
   .rama-form input,.rama-form select{width:100%;padding:11px;border-radius:10px;border:1px solid rgba(120,95,45,.4);
     background:#fffdf7;font-size:16px;font-family:Georgia,serif;color:var(--tinta)}
+  .rama-botones{display:flex;gap:8px;margin-bottom:4px}
+  .rama-sel-b{flex:1;padding:11px 8px;border:1.5px solid rgba(120,95,45,.4);border-radius:12px;background:#fffdf7;
+    font-family:Georgia,serif;font-weight:700;font-size:13px;color:var(--tinta);cursor:pointer;line-height:1.2}
+  .rama-sel-b.on{background:var(--verde);color:#fff;border-color:var(--verde);box-shadow:0 2px 8px rgba(60,90,70,.35)}
+  #rf-aclara{background:rgba(183,137,47,.12);border-radius:12px;padding:8px 10px;margin-top:6px}
+  .rf-hint{font-size:13px;color:#6b5a30;margin-top:8px;min-height:1.1em;line-height:1.35}
   .esq-zoombar{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:62;
     display:flex;gap:8px;background:rgba(251,244,223,.95);border:1.5px solid var(--oroC);border-radius:30px;padding:5px 8px;box-shadow:0 3px 12px rgba(0,0,0,.3)}
   .esq-zoombar button{border:none;background:#4a7a5e;color:#fff;width:42px;height:42px;border-radius:50%;font-size:19px;font-weight:700;cursor:pointer;line-height:1;padding:0}
@@ -837,6 +843,7 @@
           <div><label>Hijo/a de… (padre)</label><select id="e-padre"></select></div>
           <div><label>…y de (madre)</label><select id="e-madre"></select></div>
         </div>
+        <label id="e-adopt-wrap" class="chk-row"><input type="checkbox" id="e-adoptado"><span>🤍 Hijo/a adoptado/a</span></label>
         <div class="fila">
           <div><label>Pareja de… (opcional)</label><select id="e-pareja"></select></div>
           <div><label>¿Qué relación?</label><select id="e-tipopareja" onchange="editTipoCambia()"><option value="casados">Casados ❤️</option><option value="pareja">Pareja 💗</option><option value="novios">Novios ❤️💗</option><option value="ex">Expareja 💔</option></select></div>
@@ -1118,22 +1125,35 @@
           <label>Nombre</label>
           <input id="rf-nombre" placeholder="Ej. Bisabuelo Antonio">
           <div id="rf-persona-fields">
-            <label>Esta persona es…</label>
-            <select id="rf-rel">
-              <option value="padre">el padre de…</option>
-              <option value="madre">la madre de…</option>
-              <option value="pareja">la pareja de…</option>
-              <option value="hijo">hijo/a de…</option>
-              <option value="hermano">hermano/a de…</option>
-            </select>
-            <label id="rf-baselbl">¿de quién?</label>
-            <select id="rf-base"></select>
+            <label>¿De qué lado de la familia?</label>
+            <div class="rama-botones">
+              <button type="button" id="rb-pat" class="rama-sel-b" onclick="setRamaSel('paterno')">👨 Por parte de padre</button>
+              <button type="button" id="rb-mat" class="rama-sel-b" onclick="setRamaSel('materno')">👩 Por parte de madre</button>
+            </div>
+            <label>👪 ¿Qué es tuyo/a?</label>
+            <input id="rf-ques" list="dl-ques" autocomplete="off" oninput="refrescarRamaForm()" placeholder="Ej. mi bisabuelo · mi primo · mi tío · mi abuela…">
+            <datalist id="dl-ques">
+              <option value="mi padre"></option><option value="mi madre"></option>
+              <option value="mi hermano"></option><option value="mi hermana"></option>
+              <option value="mi hijo"></option><option value="mi hija"></option>
+              <option value="mi abuelo"></option><option value="mi abuela"></option>
+              <option value="mi bisabuelo"></option><option value="mi bisabuela"></option>
+              <option value="mi tatarabuelo"></option><option value="mi tatarabuela"></option>
+              <option value="mi tío"></option><option value="mi tía"></option>
+              <option value="mi primo"></option><option value="mi prima"></option>
+              <option value="mi sobrino"></option><option value="mi sobrina"></option>
+              <option value="mi nieto"></option><option value="mi nieta"></option>
+              <option value="mi pareja"></option>
+            </datalist>
+            <div id="rf-aclara" class="hide">
+              <label id="rf-aclara-lbl">¿De quién exactamente?</label>
+              <select id="rf-aclara-sel"></select>
+            </div>
             <div id="rf-tipowrap" class="hide">
               <label>¿Qué relación de pareja?</label>
               <select id="rf-tipo"><option value="casados">Casados ❤️</option><option value="pareja">Pareja 💗</option><option value="novios">Novios ❤️💗</option><option value="ex">Expareja 💔</option></select>
             </div>
-            <label>👪 ¿Qué parentesco es? (opcional — puedes escribirlo a mano)</label>
-            <input id="rf-parentesco" list="dl-parentesco" autocomplete="off" placeholder="Ej. bisabuelo · padre de mi padre · tatarabuelo de mis sobrinos…">
+            <div id="rf-hint" class="rf-hint"></div>
           </div>
           <div id="rf-masc-fields" class="hide">
             <div id="rf-especie-wrap" class="hide">
@@ -2725,8 +2745,8 @@ function abrirFicha(id){
   if(m.clase==="mascota"||m.clase==="amigo"){
     const g=_normG(m.grupo); const deQ = g.toLowerCase()==="familia" ? "de la familia" : "de "+g;
     document.getElementById("f-rel").textContent = (m.clase==="mascota"?"🐾 Mascota ":"🧑‍🤝‍🧑 Amigo/a ")+deQ+hermTxt+adTxt;
-  } else { const par=(m.parentesco||"").trim();
-    document.getElementById("f-rel").textContent = (par?"👪 "+par:"")+(par&&m.apellidos?" · ":"")+(m.apellidos||"")+hermTxt; }
+  } else { const par=(m.parentesco||"").trim(); const adp=m.adoptado?" · 🤍 adoptado/a":"";
+    document.getElementById("f-rel").textContent = (par?"👪 "+par:"")+(par&&m.apellidos?" · ":"")+(m.apellidos||"")+hermTxt+adp; }
   const rb=document.getElementById("f-rama-btn");
   if(rb) rb.textContent = m.clase==='mascota' ? '🐾 Ver el árbol de mascotas' : (m.clase==='amigo' ? '🧑‍🤝‍🧑 Ver el árbol de amigos' : '📜 Ver su rama');
   // Las mascotas no dejan mensajes póstumos: nada de Zona privada en su ficha (amigos y familia sí)
@@ -2903,6 +2923,8 @@ function abrirEditar(){
   pintaSelect("e-padre",m.padre_id,m.id);
   pintaSelect("e-madre",m.madre_id,m.id);
   pintaSelect("e-pareja",m.pareja_id,m.id);
+  { const eA=document.getElementById("e-adoptado"); if(eA) eA.checked=!!m.adoptado;
+    const aW=document.getElementById("e-adopt-wrap"); if(aW) aW.style.display=(m.clase==='amigo'||m.clase==='mascota')?"none":"flex"; }
   document.getElementById("e-amigodesde").value = m.amigo_desde||"";
   // "Amigo desde" solo para amigos
   const amiW=document.getElementById("e-amidesde-wrap"); if(amiW) amiW.style.display = esAmi ? "block":"none";
@@ -3024,15 +3046,16 @@ async function guardarEdicion(){
     amigo_desde:(parseInt(document.getElementById("e-amigodesde").value)||null),
     parentesco:(document.getElementById("e-parentesco") ? (document.getElementById("e-parentesco").value||null) : null),
     nacionalidad:(document.getElementById("e-nac-pais") ? (document.getElementById("e-nac-pais").value||null) : null),
+    adoptado:(document.getElementById("e-adoptado") ? document.getElementById("e-adoptado").checked : false),
     aureola:(document.getElementById("e-religion").value==='cristiana' && document.getElementById("e-aureola").checked),
     alas:(document.getElementById("e-religion").value==='cristiana' && document.getElementById("e-alas").checked),
     oculto:(tipoP==="ex" && document.getElementById("e-oculto").checked) };
   let { error }=await sb.from("miembros").update(cambios).eq("id",miembroActual.id);
-  if(error && /parentesco|nacionalidad|column|does not exist|could not find/i.test(error.message||"")){
-    const c2=Object.assign({},cambios); delete c2.parentesco; delete c2.nacionalidad;
+  if(error && /parentesco|nacionalidad|adoptado|column|does not exist|could not find/i.test(error.message||"")){
+    const c2=Object.assign({},cambios); delete c2.parentesco; delete c2.nacionalidad; delete c2.adoptado;
     const r2=await sb.from("miembros").update(c2).eq("id",miembroActual.id);
     if(r2.error){ msg("edit-msg","No se pudo guardar: "+r2.error.message); return; }
-    msg("edit-msg","Guardado ✔ (el parentesco y la nacionalidad necesitan un pasito de SQL en Supabase).","ok");
+    msg("edit-msg","Guardado ✔ (el parentesco, la nacionalidad y «adoptado» necesitan un pasito de SQL en Supabase).","ok");
   } else if(error){ msg("edit-msg","No se pudo guardar: "+error.message); return; }
   if(pareja) await sb.from("miembros").update({pareja_id:miembroActual.id,expareja:tipoP==="ex",tipo_pareja:tipoP}).eq("id",pareja);
   if(hermano) await sb.from("miembros").update({hermano_id:miembroActual.id}).eq("id",hermano);
@@ -3660,9 +3683,113 @@ function cerrarEsquema(){ document.getElementById("v-esquema").classList.remove(
 function abrirDesdeEsquema(id){ cerrarEsquema(); abrirFicha(id); }
 // ➕ junto a una pareja política: re-centra el genealógico en ELLA para ver/añadir su familia (paterna/materna)
 function verRamaDe(ev,id){ if(ev&&ev.stopPropagation) ev.stopPropagation(); abrirEsquema(id); }
+// ===== Añadir familiar por DEDUCCIÓN (rama + "¿qué es tuyo?") =====
+let ramaSel=null;
+function setRamaSel(x){
+  ramaSel = (ramaSel===x? null : x);
+  const bp=document.getElementById("rb-pat"), bm=document.getElementById("rb-mat");
+  if(bp) bp.classList.toggle("on", ramaSel==='paterno');
+  if(bm) bm.classList.toggle("on", ramaSel==='materno');
+  refrescarRamaForm();
+}
+function _pViva(id){ const M=window._miembros||{}; return (id&&M[id]&&(!M[id].clase||M[id].clase==='persona'))?M[id]:null; }
+function _padresDe(id){ const m=_pViva(id); if(!m) return []; return [m.padre_id,m.madre_id].map(_pViva).filter(Boolean); }
+function _hijosDe(id){ return (window._arr||[]).filter(m=>(!m.clase||m.clase==='persona')&&(m.padre_id===id||m.madre_id===id)); }
+function _hermanosDe(id){ const m=_pViva(id); if(!m) return [];
+  return (window._arr||[]).filter(x=>(!x.clase||x.clase==='persona')&&x.id!==id&&((m.padre_id&&x.padre_id===m.padre_id)||(m.madre_id&&x.madre_id===m.madre_id))); }
+function _ancNivel(rama,k){
+  const yo=_pViva(miMiembroId); if(!yo) return [];
+  if(k===0) return [yo];
+  const n1=_pViva(rama==='paterno'?yo.padre_id:yo.madre_id);
+  let cur=n1?[n1]:[];
+  for(let i=1;i<k;i++){ const nx=[]; cur.forEach(p=>_padresDe(p.id).forEach(q=>{ if(!nx.some(z=>z.id===q.id)) nx.push(q); })); cur=nx; }
+  return cur;
+}
+function _sinAcentos(s){ try{ return s.normalize('NFD').replace(/[\u0300-\u036f]/g,''); }catch(e){ return s; } }
+function parseQues(raw){
+  let s=_sinAcentos(String(raw||'').toLowerCase().trim()).replace(/[.,;]/g,' ').trim();
+  const T={
+    'padre':{cat:'anc',nivel:1,g:'m',label:'padre'},'papa':{cat:'anc',nivel:1,g:'m',label:'padre'},
+    'madre':{cat:'anc',nivel:1,g:'f',label:'madre'},'mama':{cat:'anc',nivel:1,g:'f',label:'madre'},
+    'abuelo':{cat:'anc',nivel:2,g:'m',label:'abuelo'},'abuela':{cat:'anc',nivel:2,g:'f',label:'abuela'},
+    'bisabuelo':{cat:'anc',nivel:3,g:'m',label:'bisabuelo'},'bisabuela':{cat:'anc',nivel:3,g:'f',label:'bisabuela'},
+    'tatarabuelo':{cat:'anc',nivel:4,g:'m',label:'tatarabuelo'},'tatarabuela':{cat:'anc',nivel:4,g:'f',label:'tatarabuela'},
+    'hermano':{cat:'herm',label:'hermano'},'hermana':{cat:'herm',label:'hermana'},
+    'hijo':{cat:'hijo',label:'hijo'},'hija':{cat:'hijo',label:'hija'},
+    'nieto':{cat:'nieto',label:'nieto'},'nieta':{cat:'nieto',label:'nieta'},
+    'tio':{cat:'tio',label:'tío'},'tia':{cat:'tio',label:'tía'},
+    'primo':{cat:'primo',label:'primo'},'prima':{cat:'primo',label:'prima'},
+    'sobrino':{cat:'sobrino',label:'sobrino'},'sobrina':{cat:'sobrino',label:'sobrina'},
+    'pareja':{cat:'pareja',label:'pareja'},'marido':{cat:'pareja',label:'marido'},'mujer':{cat:'pareja',label:'mujer'},
+    'esposo':{cat:'pareja',label:'esposo'},'esposa':{cat:'pareja',label:'esposa'},'novio':{cat:'pareja',label:'novio'},'novia':{cat:'pareja',label:'novia'}
+  };
+  for(const tok of s.split(/\s+/)){ if(T[tok]) return Object.assign({},T[tok]); }
+  return null;
+}
+function _labelAclara(info){
+  if(info.cat==='anc') return '¿'+(info.g==='m'?'Padre':'Madre')+' de cuál de tus '+(info.nivel===3?'abuelos':(info.nivel===4?'bisabuelos':'familiares'))+'?';
+  if(info.cat==='primo') return '¿Hijo/a de cuál de tus tíos/as?';
+  if(info.cat==='sobrino') return '¿Hijo/a de cuál de tus hermanos/as?';
+  if(info.cat==='nieto') return '¿Hijo/a de cuál de tus hijos/as?';
+  return '¿De quién exactamente?';
+}
+function _msgFalta(info){
+  if(info.cat==='anc'){
+    if(info.nivel===2) return 'Primero añade a tu '+(ramaSel==='paterno'?'padre':'madre')+'.';
+    if(info.nivel===3) return 'Primero añade a tus abuelos de ese lado.';
+    if(info.nivel===4) return 'Primero añade a tus bisabuelos de ese lado.';
+  }
+  if(info.cat==='tio') return 'Primero añade a tu '+(ramaSel==='paterno'?'padre':'madre')+'.';
+  if(info.cat==='primo') return 'Primero añade a tu tío/a de ese lado.';
+  if(info.cat==='sobrino') return 'Primero añade a tu hermano/a.';
+  if(info.cat==='nieto') return 'Primero añade a tu hijo/a.';
+  return 'Falta la persona a la que enganchar.';
+}
+function resolverQues(){
+  const el=document.getElementById("rf-ques"); if(!el) return {empty:true};
+  const raw=(el.value||'').trim(); if(!raw) return {empty:true};
+  const info=parseQues(raw); if(!info) return {desconocido:true,raw};
+  const yo=_pViva(miMiembroId); if(!yo) return {sinYo:true};
+  let rel, candidates;
+  if(info.cat==='anc'){
+    const needRama = info.nivel>=2;
+    if(needRama && !ramaSel) return {needRama:true,info};
+    rel = info.g==='m'?'padre':'madre';
+    candidates = _ancNivel(needRama?ramaSel:'paterno', info.nivel-1);
+  } else if(info.cat==='herm'){ rel='hermano'; candidates=[yo]; }
+  else if(info.cat==='hijo'){ rel='hijo'; candidates=[yo]; }
+  else if(info.cat==='pareja'){ rel='pareja'; candidates=[yo]; }
+  else if(info.cat==='nieto'){ rel='hijo'; candidates=_hijosDe(yo.id); }
+  else if(info.cat==='sobrino'){ rel='hijo'; candidates=_hermanosDe(yo.id); }
+  else if(info.cat==='tio'){ if(!ramaSel) return {needRama:true,info}; rel='hermano'; candidates=_ancNivel(ramaSel,1); }
+  else if(info.cat==='primo'){ if(!ramaSel) return {needRama:true,info}; rel='hijo'; const pa=_ancNivel(ramaSel,1); candidates = pa.length?_hermanosDe(pa[0].id):[]; }
+  else return {desconocido:true,raw};
+  return {ok:true,info,rel,candidates:candidates||[]};
+}
+function refrescarRamaForm(){
+  const aclara=document.getElementById("rf-aclara"), tipo=document.getElementById("rf-tipowrap"), hint=document.getElementById("rf-hint");
+  if(!hint) return;
+  if(tipo) tipo.classList.add("hide"); if(aclara) aclara.classList.add("hide"); hint.innerHTML="";
+  const r=resolverQues();
+  if(r.empty) return;
+  if(r.sinYo){ hint.innerHTML='⚠️ Primero dime quién eres tú en el árbol.'; return; }
+  if(r.desconocido){ hint.innerHTML='🤔 No reconozco «'+escapar(r.raw)+'». Prueba: mi padre, mi abuela, mi bisabuelo, mi tío, mi primo…'; return; }
+  if(r.needRama){ hint.innerHTML='👆 Toca primero <b>Por parte de padre</b> o <b>de madre</b>.'; return; }
+  if(r.info.cat==='pareja' && tipo) tipo.classList.remove("hide");
+  const c=r.candidates||[];
+  if(c.length===0){ hint.innerHTML='⚠️ '+_msgFalta(r.info); return; }
+  if(c.length>1 && aclara){
+    document.getElementById("rf-aclara-lbl").innerHTML=_labelAclara(r.info);
+    document.getElementById("rf-aclara-sel").innerHTML=c.map(p=>'<option value="'+p.id+'">'+_etiqPersona(p)+'</option>').join('');
+    aclara.classList.remove("hide");
+    hint.innerHTML='Quedará como <b>'+escapar(r.info.label)+'</b> tuyo/a. Elige de quién abajo 👇';
+  } else {
+    hint.innerHTML='✔ Quedará como <b>'+escapar(r.info.label)+'</b> tuyo/a, junto a <b>'+escapar(c[0].nombre||'')+'</b>.';
+  }
+}
 function toggleRamaForm(){
   const f=document.getElementById("rama-form");
-  if(f.classList.contains("hide")){ rellenarRamaBase(); onRelChange(); f.classList.remove("hide"); f.scrollIntoView({behavior:'smooth',block:'center'}); }
+  if(f.classList.contains("hide")){ rellenarRamaBase(); refrescarRamaForm(); f.classList.remove("hide"); f.scrollIntoView({behavior:'smooth',block:'center'}); }
   else f.classList.add("hide");
 }
 function rellenarRamaBase(){
@@ -3697,19 +3824,14 @@ function rellenarRamaBase(){
     const mb=document.getElementById("rf-mbase"); if(mb) mb.innerHTML=yo.map(p=>'<option value="'+p.id+'">'+_etiqPersona(p)+'</option>').join('');
     onMRelChange();
   } else {
-    const base=(window._arr||[]).filter(m=>!m.clase||m.clase==='persona');
-    const sel=document.getElementById("rf-base");
-    base.sort((a,b)=>String(a.nombre||'').localeCompare(String(b.nombre||''))||String(a.nacimiento||'').localeCompare(String(b.nacimiento||'')));
-    sel.innerHTML=base.map(p=>'<option value="'+p.id+'">'+_etiqPersona(p)+'</option>').join('');
-    if(esqFocusId && base.some(p=>p.id===esqFocusId)) sel.value=esqFocusId;
-    document.getElementById("rf-rel").onchange=onRelChange;
+    ramaSel=null;
+    const bp=document.getElementById("rb-pat"), bm=document.getElementById("rb-mat");
+    if(bp) bp.classList.remove("on"); if(bm) bm.classList.remove("on");
+    const q=document.getElementById("rf-ques"); if(q) q.value="";
+    const ac=document.getElementById("rf-aclara"); if(ac) ac.classList.add("hide");
+    const tw=document.getElementById("rf-tipowrap"); if(tw) tw.classList.add("hide");
+    const h=document.getElementById("rf-hint"); if(h) h.innerHTML="";
   }
-}
-function onRelChange(){
-  const rel=document.getElementById("rf-rel").value;
-  document.getElementById("rf-tipowrap").classList.toggle("hide", rel!=='pareja');
-  const map={padre:'¿de quién es el padre?',madre:'¿de quién es la madre?',pareja:'¿pareja de quién?',hijo:'¿hijo/a de quién?',hermano:'¿hermano/a de quién?'};
-  document.getElementById("rf-baselbl").textContent=map[rel]||'¿de quién?';
 }
 // relación opcional en el árbol de amigos/mascotas (pareja / cría)
 function onMRelChange(){
@@ -3755,10 +3877,20 @@ async function anadirEnRama(){
     }catch(e){} }
     msg("rf-msg","Añadido ✔","ok"); await cargarMiembros(); abrirEsquema(null,esqClase,esqGrupo); return;
   }
-  const rel=document.getElementById("rf-rel").value;
-  const baseId=document.getElementById("rf-base").value;
+  const _r=resolverQues();
+  if(_r.empty){ msg("rf-msg","Dime qué es tuyo (mi padre, mi abuela, mi primo…)."); return; }
+  if(_r.sinYo){ msg("rf-msg","Primero necesito saber quién eres tú en el árbol."); return; }
+  if(_r.desconocido){ msg("rf-msg","No reconozco «"+_r.raw+"». Prueba con: mi padre/madre, mi abuelo/a, mi bisabuelo/a, mi tatarabuelo/a, mi tío/a, mi primo/a, mi hermano/a, mi hijo/a, mi sobrino/a, mi nieto/a."); return; }
+  if(_r.needRama){ msg("rf-msg","Toca «Por parte de padre» o «Por parte de madre»."); return; }
+  const _cand=_r.candidates||[];
+  if(_cand.length===0){ msg("rf-msg",_msgFalta(_r.info)); return; }
+  let baseId;
+  if(_cand.length>1){ const a=document.getElementById("rf-aclara-sel"); baseId=(a&&a.value)||_cand[0].id; }
+  else baseId=_cand[0].id;
+  const rel=_r.rel;
+  const _parLabel=_r.info.label;
   const M=window._miembros||{}, base=M[baseId];
-  if(!base){ msg("rf-msg","Elige de quién es."); return; }
+  if(!base){ msg("rf-msg","No encuentro a quién enganchar."); return; }
   const { data:nuevo, error }=await sb.from("miembros").insert({arbol_id:arbolActual.id,nombre,clase:'persona'}).select().single();
   if(error||!nuevo){ msg("rf-msg","No se pudo guardar: "+((error&&error.message)||"")); return; }
   // Solo enlazamos a personas que EXISTEN de verdad. Si la "pareja/padre/madre" de referencia
@@ -3790,9 +3922,8 @@ async function anadirEnRama(){
     msg("rf-msg","No se pudo enlazar: "+((_linkErr&&_linkErr.message)||"")+". No se ha creado, inténtalo de nuevo.");
     return;
   }
-  // etiqueta de parentesco (opcional) — si falta la columna, se ignora sin romper
-  const _rp=document.getElementById("rf-parentesco"), _par=_rp?_rp.value:"";
-  if(_par){ try{ await sb.from("miembros").update({parentesco:_par}).eq("id",nuevo.id); }catch(e){} if(_rp) _rp.value=""; }
+  // etiqueta de parentesco deducida — si falta la columna, se ignora sin romper
+  if(_parLabel){ try{ await sb.from("miembros").update({parentesco:_parLabel}).eq("id",nuevo.id); }catch(e){} }
   msg("rf-msg","Añadido ✔","ok");
   await cargarMiembros();
   abrirEsquema(esqFocusId, esqClase);
