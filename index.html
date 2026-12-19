@@ -628,7 +628,7 @@
       <div id="arbol-visual" style="cursor:pointer"></div>
       <div id="especies-cap" class="solo-dueno" style="text-align:center;color:#fff;font-size:12.5px;text-shadow:0 1px 4px rgba(0,0,0,.55);margin:2px 0 8px"></div>
       <div id="especies-panel" class="hide" style="margin-bottom:10px"></div>
-      <div class="setiq">Tu familia · <span id="arbol-cuenta">0 fichas</span></div>
+      <div class="setiq"><span id="arbol-cuenta-lbl">Tu familia</span> · <span id="arbol-cuenta">0 fichas</span></div>
       <div id="quien-soy" class="vidrio" style="margin:0 0 12px;display:none"></div>
       <div id="confirmar-quien" class="vidrio solo-dueno" style="margin:0 0 12px;display:none"></div>
       <button class="btn sec" id="ver-arbol-btn" style="margin:0 0 10px" onclick="verArbolActual()">📜 Ver árbol genealógico</button>
@@ -725,7 +725,7 @@
       <div class="vidrio perfil">
         <button class="edit-badge solo-editar" onclick="abrirEditar()">✏️</button>
         <button class="save-badge ficha-sv solo-editar" id="ficha-save" onclick="guardarFicha()" title="Guardar">💾</button>
-        <button class="del-badge ficha-del solo-editar" onclick="borrarMiembro()" title="Borrar">🗑️</button>
+        <button class="del-badge ficha-del solo-dueno" onclick="borrarMiembro()" title="Borrar">🗑️</button>
         <div class="olivo izq"><img src="olivo.png"></div>
         <div class="olivo der"><img src="olivo.png"></div>
         <div class="lauro" onclick="pedirFotoPerfil()" style="cursor:pointer"><img class="lau" src="corona.png"><img class="alas-ov" id="f-alas" src="diseno/carteles/alas.png" alt="" style="display:none"><img class="aureola-ov" id="f-aureola" src="diseno/carteles/aureola.png" alt="" style="display:none"><div class="foto" id="f-av">?</div><button class="cam-badge solo-editar" onclick="event.stopPropagation();pedirFotoPerfil()">📷</button></div>
@@ -908,7 +908,7 @@
         <div id="edit-msg" class="msg"></div>
         <button class="btn sec solo-dueno" style="margin-top:8px" onclick="setCabeza()">🏠 Cabeza del árbol principal</button>
       </div>
-      <button class="link borrar" id="edit-borrar" onclick="borrarMiembro()">🗑️ Borrar este familiar</button>
+      <button class="link borrar solo-dueno" id="edit-borrar" onclick="borrarMiembro()">🗑️ Borrar este familiar</button>
     </div>
 
     <!-- SU HISTORIA (biografía + lugar + nicho) -->
@@ -1556,15 +1556,21 @@ async function aceptarLegal(){
 async function borrarCuenta(){
   limpiar("borrar-msg");
   if(!usuario){ msg("borrar-msg","Entra primero."); return; }
-  if(!confirm("¿Seguro que quieres BORRAR tu cuenta y todos tus árboles? No se puede deshacer.")) return;
-  if(!confirm("Última confirmación: se borrarán tus árboles, fichas y recuerdos para siempre. ¿Continuar?")) return;
+  if(!confirm("¿Seguro que quieres BORRAR tu cuenta? Se borrarán los árboles que has creado tú (también para los familiares que invitaste) y saldrás de los árboles a los que te uniste. No se puede deshacer.")) return;
+  if(!confirm("Última confirmación: se borrarán tus árboles, fichas, fotos, vídeos y recuerdos para siempre, y tu cuenta. ¿Continuar?")) return;
   msg("borrar-msg","Borrando tus datos… un momento ⏳","ok");
   try{
     const { data:arbs }=await sb.from("arboles").select("id").eq("dueno",usuario.id);
     const aids=(arbs||[]).map(a=>a.id);
     if(aids.length){
-      const { data:mids }=await sb.from("miembros").select("id").in("arbol_id",aids);
+      const { data:mids }=await sb.from("miembros").select("id,foto").in("arbol_id",aids);
       const mi=(mids||[]).map(m=>m.id);
+      // Archivos (fotos de perfil, fotos, vídeos y audios) de esos árboles
+      try{
+        const paths=(mids||[]).map(m=>m.foto).filter(Boolean);
+        if(mi.length){ const { data:cps }=await sb.from("contenido").select("archivo_path").in("miembro_id",mi); (cps||[]).forEach(c=>{ if(c.archivo_path) paths.push(c.archivo_path); }); }
+        for(let i=0;i<paths.length;i+=100){ await sb.storage.from(BUCKET).remove(paths.slice(i,i+100)); }
+      }catch(e){}
       if(mi.length) await sb.from("contenido").delete().in("miembro_id",mi);
       await sb.from("miembros").delete().in("arbol_id",aids);
       try{ await sb.from("invitaciones").delete().in("arbol_id",aids); }catch(e){}
@@ -1572,9 +1578,17 @@ async function borrarCuenta(){
       try{ await sb.from("traspasos").delete().in("arbol_id",aids); }catch(e){}
       await sb.from("arboles").delete().in("id",aids);
     }
+    // Salir de los árboles de otros a los que me uní
+    try{ await sb.from("arbol_miembros").delete().eq("user_id",usuario.id); }catch(e){}
   }catch(e){ msg("borrar-msg","Hubo un problema al borrar: "+(e&&e.message||e)); return; }
-  msg("borrar-msg","Tus árboles se han borrado. Cerrando sesión…","ok");
-  setTimeout(async()=>{ await salir(); alert("Cuenta vaciada. Para eliminar también el acceso con tu correo, escríbenos (ver Aviso legal)."); }, 1200);
+  // Borrar la cuenta de acceso (necesita la función SQL «borrar_mi_usuario»)
+  let cuentaBorrada=false;
+  try{ const r=await sb.rpc("borrar_mi_usuario"); cuentaBorrada=!r.error; }catch(e){ cuentaBorrada=false; }
+  msg("borrar-msg", cuentaBorrada?"Tu cuenta se ha borrado. Cerrando sesión…":"Tus datos se han borrado. Cerrando sesión…","ok");
+  setTimeout(async()=>{ await salir();
+    alert(cuentaBorrada ? "Tu cuenta y todos tus datos se han borrado. Gracias por haber usado Nuestro Árbol 🌳."
+                        : "Tus árboles y datos se han borrado. Para eliminar también el acceso con tu correo, escríbenos (ver Aviso legal).");
+  }, 1200);
 }
 function fondo(cls){ const a=document.getElementById("app"); a.classList.remove("bgV","bgA","bgL"); a.classList.add(cls); }
 function msg(id,t,tipo){ const e=document.getElementById(id); e.textContent=t; e.className="msg "+(tipo||"err"); }
@@ -1752,6 +1766,8 @@ async function mostrarArbol(){
   }
   try{ miNombre=(usuario&&usuario.user_metadata&&usuario.user_metadata.nombre)||""; }catch(e){ miNombre=""; }
   await _calcularRol();
+  { const rf=document.getElementById("rotulo-familia"); if(rf) rf.textContent = (miAmbito==='amigos') ? 'Amigos' : 'Familia';
+    if(miAmbito==='amigos') document.getElementById("subhead").textContent="Los amigos también son familia"; }
   _portadaTab = (miAmbito==='amigos') ? 1 : 0;   // amigos-only arranca en Amigos; el resto en Familia
   pintarArbol();
   await cargarMiembros();
@@ -1780,6 +1796,12 @@ async function _calcularRol(){
   if(b){
     const nom=escapar(arbolActual && arbolActual.nombre ? arbolActual.nombre : "este árbol");
     if(miRol==='dueno'){ b.style.display="none"; b.innerHTML=""; }
+    else if(miAmbito==='amigos'){
+      b.style.display="block";
+      b.innerHTML = miRol==='colaborador'
+        ? '🤝 Eres amigo/a en el Árbol de Amigos de «'+nom+'». Puedes añadir amigos, fotos y vídeos.'
+        : '👀 Estás viendo el Árbol de Amigos de «'+nom+'» como invitado. Puedes dejar flores y mensajes. 🌸';
+    }
     else if(miRol==='colaborador'){ b.style.display="block"; b.innerHTML='✍️ Eres familiar en «'+nom+'». Puedes añadir fichas, fotos y vídeos.'; }
     else { b.style.display="block"; b.innerHTML='👀 Estás viendo «'+nom+'» como invitado. Puedes dejar flores y mensajes. 🌸'; }
   }
@@ -1789,10 +1811,9 @@ async function cargarMiembros(){
   lista.innerHTML='<div class="cargando" style="color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.4)">Cargando…</div>';
   const { data,error }=await sb.from("miembros").select("*").eq("arbol_id",arbolActual.id).order("creado");
   if(error){ lista.innerHTML=""; msg("add-msg","Error al leer: "+error.message); return; }
-  document.getElementById("arbol-cuenta").textContent=(data.length===1?"1 ficha":data.length+" fichas");
+  window._miembros={}; data.forEach(m=>window._miembros[m.id]=m); _pintarCuenta();
   { const addP=document.getElementById("add-portada"); if(addP) addP.style.display = data.length ? "none":"block"; }
   if(!data.length){ lista.innerHTML='<div class="vacio" style="color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.4)">Aún no hay nadie.<br>Añade a la primera persona abajo. 👇</div>'; return; }
-  window._miembros={}; data.forEach(m=>window._miembros[m.id]=m);
   let urls={};
   const conFoto=data.filter(m=>m.foto);
   if(conFoto.length){
@@ -2111,7 +2132,16 @@ function togAdd(id,btn,label){
 // Carrusel de la portada: 0 Familia · 1 Amigos · 2 Mascotas (flechas + deslizar)
 let _portadaTab=0;
 const _PTABS=['familia','amigos','mascota'];
-function _portadaCambia(d){ _portadaTab=(_portadaTab+d+3)%3; const ib=document.getElementById('invitar-box'); if(ib) ib.classList.add('hide'); pintarArbol(); }
+// Rótulo bajo el árbol de la portada: cuenta solo lo de la pestaña visible
+function _pintarCuenta(){
+  const tab=_PTABS[_portadaTab]||'familia';
+  const cl = tab==='amigos' ? 'amigo' : (tab==='mascota' ? 'mascota' : 'persona');
+  const n=Object.values(window._miembros||{}).filter(m=>(m.clase||'persona')===cl).length;
+  const lbl=document.getElementById("arbol-cuenta-lbl"), c=document.getElementById("arbol-cuenta");
+  if(lbl) lbl.textContent = tab==='amigos' ? 'Tus amigos' : (tab==='mascota' ? 'Tus mascotas' : 'Tu familia');
+  if(c) c.textContent = n===1 ? '1 ficha' : n+' fichas';
+}
+function _portadaCambia(d){ _portadaTab=(_portadaTab+d+3)%3; const ib=document.getElementById('invitar-box'); if(ib) ib.classList.add('hide'); pintarArbol(); _pintarCuenta(); }
 function _setupSwipeArbol(){
   const el=document.getElementById("arbol-visual"); if(!el || el._swipe) return; el._swipe=true;
   let x0=null;
@@ -2377,6 +2407,7 @@ async function cambiarEspecieSub(k){
 async function borrarMiembro(id){
   id = id || (miembroActual && miembroActual.id);
   const m=window._miembros&&window._miembros[id]; if(!m) return;
+  if(miRol!=='dueno'){ alert("Solo el administrador del árbol puede borrar fichas. Si hay que quitar a alguien, pídeselo a él."); return; }
   if(!confirm("¿Borrar a "+(m.nombre||"este")+"? Se borrarán también sus fotos y recuerdos. No se puede deshacer.")) return;
   const enSub=!document.getElementById("v-sub").classList.contains("hide");
   const msgId=enSub?"sub-msg":"edit-msg";
@@ -3010,9 +3041,9 @@ async function guardarEdicion(){
   limpiar("edit-msg");
   const _full=document.getElementById("e-nombre").value.trim().replace(/\s+/g,' ');
   if(!_full){ msg("edit-msg","El nombre no puede estar vacío."); return; }
-  const _toks=_full.split(' ');
-  const nombre=_toks[0];
-  const apellidos=_toks.length>1 ? _toks.slice(1).join(' ') : null;
+  const _np=_partirNombreCompleto(_full, miembroActual);
+  const nombre=_np.nombre;
+  const apellidos=_np.apellidos;
   // Un solo "Hijo/a de…": el otro progenitor se deduce de su pareja
   const _prog=document.getElementById("e-progenitor").value||null;
   const _MM=window._miembros||{};
@@ -3053,6 +3084,25 @@ async function guardarEdicion(){
   if(pareja) await sb.from("miembros").update({pareja_id:miembroActual.id,expareja:tipoP==="ex",tipo_pareja:tipoP}).eq("id",pareja);
   if(hermano) await sb.from("miembros").update({hermano_id:miembroActual.id}).eq("id",hermano);
   const id=miembroActual.id; await cargarMiembros(); abrirFicha(id);
+}
+// Separa "Nombre y apellidos" escritos en una sola casilla.
+// - Si no se ha tocado, se respeta como estaba guardado.
+// - Si se ha cambiado: las DOS últimas palabras son los apellidos, juntando partículas
+//   (de, del, de la, y…) con la palabra siguiente. Ej.: "José Antonio Rodríguez López" →
+//   nombre "José Antonio", apellidos "Rodríguez López"; "María del Carmen García López" →
+//   "María del Carmen" + "García López"; "José Ortega y Gasset" → "José" + "Ortega y Gasset".
+function _partirNombreCompleto(full, m){
+  full=String(full||'').trim().replace(/\s+/g,' ');
+  if(m){ const orig=((m.nombre||'')+(m.apellidos?(' '+m.apellidos):'')).trim().replace(/\s+/g,' ');
+    if(full===orig) return {nombre:m.nombre||full, apellidos:m.apellidos||null}; }
+  const t=full.split(' ');
+  if(t.length<=1) return {nombre:full, apellidos:null};
+  if(t.length===2) return {nombre:t[0], apellidos:t[1]};
+  const PART=['de','del','la','las','los','y','e','san','santa','da','do','dos','van','von'];
+  const u=[]; let buf=[];
+  t.forEach((w,i)=>{ buf.push(w); if(!PART.includes(w.toLowerCase()) || i===t.length-1){ u.push(buf.join(' ')); buf=[]; } });
+  if(u.length<=2) return {nombre:u[0], apellidos:(u.slice(1).join(' ')||null)};
+  return {nombre:u.slice(0,u.length-2).join(' '), apellidos:u.slice(u.length-2).join(' ')};
 }
 // Añadir un hijo/a a un AMIGO desde su propia ficha (opcional). Queda colgado de este amigo.
 function _pintarHijosAmigo(){
