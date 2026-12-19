@@ -1508,6 +1508,9 @@ const LEGAL_VER = "1";   // versión de las condiciones aceptadas (súbela si ca
 
 let arbolActual = null, miembroActual = null, tipoElegido = null, usuario = null;
 let _arboles = [], _invitePend = null;   // árboles a los que tengo acceso + código de invitación pendiente
+// La invitación se recuerda en el móvil 7 días, para no perderla si la persona tiene que confirmar su correo
+function _guardarInvite(c){ _invitePend=c||null; try{ if(c) localStorage.setItem("invitePend",JSON.stringify({c:c,t:Date.now()})); else localStorage.removeItem("invitePend"); }catch(e){} }
+function _leerInvite(){ try{ const o=JSON.parse(localStorage.getItem("invitePend")||"null"); if(o && o.c && (Date.now()-o.t)<7*864e5) return o.c; localStorage.removeItem("invitePend"); }catch(e){} return null; }
 let miRol = 'dueno';                       // mi rol en el árbol actual: dueno | colaborador | visitante
 let miNombre = '';                         // nombre con el que firmo lo que subo (se guarda en mi cuenta)
 let miMiembroId = null;                     // qué persona (ficha) del árbol soy yo, para recibir mis mensajes
@@ -1635,7 +1638,7 @@ async function guardarNuevaPass(){
 }
 async function arranque(){
   ver("v-carga"); fondo("bgV");
-  try{ const c=new URLSearchParams(location.search).get("invite"); if(c) _invitePend=c.toUpperCase().replace(/[^A-Z0-9]/g,""); }catch(e){}
+  try{ const c=new URLSearchParams(location.search).get("invite"); if(c) _guardarInvite(c.toUpperCase().replace(/[^A-Z0-9]/g,"")); else _invitePend=_leerInvite(); }catch(e){}
   // ¿Volvemos de un enlace de recuperación de contraseña?
   const _h=location.hash||"", _q=location.search||"";
   // a) el enlace venía con error (caducado o ya usado)
@@ -1670,10 +1673,13 @@ async function crearCuenta(){
   if(!email||pass.length<6){ msg("auth-msg","Escribe un correo y una contraseña de 6 o más caracteres."); return; }
   const acepto=document.getElementById("reg-acepto");
   if(!acepto || !acepto.checked){ msg("auth-msg","Para crear la cuenta, marca la casilla de ser mayor de 18 y aceptar las condiciones."); return; }
-  const { data,error }=await sb.auth.signUp({ email, password:pass, options:{ data:{ acepto_ver:LEGAL_VER, acepto_fecha:new Date().toISOString() } } });
+  const _vuelta=location.origin+location.pathname+(_invitePend?("?invite="+_invitePend):"");
+  const { data,error }=await sb.auth.signUp({ email, password:pass, options:{ emailRedirectTo:_vuelta, data:{ acepto_ver:LEGAL_VER, acepto_fecha:new Date().toISOString() } } });
   if(error){ msg("auth-msg","No se pudo crear la cuenta: "+error.message); return; }
   if(data.session){ usuario=data.session.user; await entrarAlArbol(); }
-  else msg("auth-msg","Cuenta creada. Revisa tu correo, confirma el enlace y pulsa «Entrar».","ok");
+  else msg("auth-msg", _invitePend
+    ? "Cuenta creada ✔. Te hemos enviado un correo: ábrelo en ESTE mismo móvil y pulsa el enlace para confirmar. Al entrar te uniremos al árbol automáticamente 🌳."
+    : "Cuenta creada ✔. Te hemos enviado un correo: ábrelo, pulsa el enlace para confirmar y luego pulsa «Entrar». (Si no lo ves, mira en Spam o Promociones.)","ok");
 }
 async function entrar(){
   limpiar("auth-msg");
@@ -1692,7 +1698,7 @@ async function salir(){ await sb.auth.signOut(); arbolActual=null; miembroActual
 /* ====== ÁRBOL ====== */
 async function entrarAlArbol(preferId){
   ver("v-carga");
-  if(_invitePend){ const c=_invitePend; _invitePend=null; await unirseConCodigo(c); return; }
+  if(_invitePend){ const c=_invitePend; _guardarInvite(null); await unirseConCodigo(c); return; }
   const { data,error }=await sb.from("arboles").select("*").order("creado");
   if(error){ ver("v-auth"); msg("auth-msg","Error al leer tus datos: "+error.message); return; }
   if(!data || !data.length){ montarCrear(); ver("v-crear"); return; }
@@ -1710,7 +1716,7 @@ async function unirseConCodigo(codigoArg){
   codigo=(codigo||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
   const box = codigoArg ? "auth-msg" : "join-msg";
   if(!codigo){ msg(box,"Escribe el código."); return; }
-  if(!usuario){ _invitePend=codigo; ver("v-auth"); msg("auth-msg","Entra o crea tu cuenta y te uniremos al árbol.","ok"); return; }
+  if(!usuario){ _guardarInvite(codigo); ver("v-auth"); msg("auth-msg","Entra o crea tu cuenta y te uniremos al árbol.","ok"); return; }
   ver("v-carga");
   const { data, error } = await sb.from("invitaciones").select("arbol_id,rol,ambito").eq("codigo",codigo).limit(1);
   if(error || !data || !data[0]){
